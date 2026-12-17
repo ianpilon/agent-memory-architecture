@@ -1,5 +1,7 @@
 # Agent Memory Architecture
 
+> **Part of my memory work:** [Start here](https://ianpilon.github.io/memory/) · [1 · Idea](https://memory-as-construction-site.vercel.app) · **2 · Blueprint** (this repo) · [3 · Build](https://ianpilon.github.io/hermes-foundational-memory/) · [Picture](https://ianpilon.github.io/agent-memory-architecture/living-loop.html) · [Playground](https://ianpilon.github.io/memory-field-notes/)
+
 A reference architecture for AI agent memory where the agent **persists**, not just retrieves. Five engineering layers, each mapped to a source lineage and a build-feasibility verdict, plus a companion mental model that shows the layers working as a closed loop.
 
 The thesis it is built on: *memory is not storage to be retrieved; it is the active process an agent navigates to persist across time.*
