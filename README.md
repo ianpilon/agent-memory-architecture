@@ -14,6 +14,7 @@ The construction loop visualizes the central thesis: the same four-phase process
 
 - **Five-layer architecture:** https://ianpilon.github.io/agent-memory-architecture/
 - **Living-loop mental model:** https://ianpilon.github.io/agent-memory-architecture/living-loop.html
+- **Living loop, v2 (reservoirs):** https://ianpilon.github.io/agent-memory-architecture/living-loop-v2.html
 - **Construction loop:** https://ianpilon.github.io/agent-memory-architecture/construction-loop.html
 - **Ecosystem map:** https://ianpilon.github.io/agent-memory-architecture/ecosystem.html
 
@@ -47,5 +48,6 @@ A two-page published document, served by GitHub Pages from `main`. No build step
 
 - `index.html` — the five-layer architecture, data-flow diagrams, and the verdict ledger
 - `living-loop.html` — the same system drawn as a closed loop a self is reconstructed on
+- `living-loop-v2.html` — a second version of the loop drawn over reservoirs (moved here from the old memory-living-loop repo)
 - `construction-loop.html` — the function-level construction process (encode, consolidate, reconstruct, synthesize) lined up against its biological and engineered substrates; the visual of the "functionally homologous, materially different" thesis
 - `ecosystem.html` — the provenance map: how all seven sources flow through the synthesis into the derived artifacts

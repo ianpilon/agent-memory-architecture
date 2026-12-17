@@ -1,0 +1,294 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Memory as a Living Loop — v2 (reservoirs)</title>
+<style>
+  :root {
+    --bg: #E7EBEB; --card: #FBFCFC; --card-2: #F1F4F4;
+    --ink: #17221F; --muted: #566462; --faint: #7C8B88;
+    --line: #D3DBDA; --line-strong: #BFC9C8;
+    --accent: #0E7A70; --accent-2: #14988B; --accent-ghost: rgba(20,152,139,.10);
+    --life: #C6702A; --life-2: #E08A3E; --life-ghost: rgba(198,112,42,.12);
+    --ring: #A9C1BD;
+    --shadow: 0 1px 2px rgba(20,34,31,.05), 0 8px 26px rgba(20,34,31,.07);
+    --serif: ui-serif, "Charter", "Iowan Old Style", "Palatino", Georgia, serif;
+    --sans: ui-sans-serif, -apple-system, "Helvetica Neue", "Segoe UI", sans-serif;
+    --mono: ui-monospace, "SF Mono", "Menlo", "Cascadia Code", monospace;
+  }
+  @media (prefers-color-scheme: dark) {
+    :root {
+      --bg: #0C1013; --card: #131A1D; --card-2: #0F1518;
+      --ink: #E7EEEC; --muted: #97A6A3; --faint: #6E7D7A;
+      --line: #212B2E; --line-strong: #2C393C;
+      --accent: #2FC6B6; --accent-2: #37D3C2; --accent-ghost: rgba(47,198,182,.09);
+      --life: #E39152; --life-2: #F0A566; --life-ghost: rgba(227,145,82,.13);
+      --ring: #33534E;
+      --shadow: 0 1px 2px rgba(0,0,0,.3), 0 10px 34px rgba(0,0,0,.4);
+    }
+  }
+
+  * { box-sizing: border-box; }
+  body { margin: 0; background: var(--bg); color: var(--ink); font-family: var(--sans); line-height: 1.6; font-size: 17px; -webkit-font-smoothing: antialiased; }
+  .wrap { max-width: 940px; margin: 0 auto; padding: 0 24px; }
+  a { color: var(--accent); }
+  img { max-width: 100%; }
+
+  header { padding: 60px 0 26px; }
+  .eyebrow { font-family: var(--mono); font-size: 12.5px; letter-spacing: .14em; text-transform: uppercase; color: var(--accent); display: flex; align-items: center; gap: 10px; margin-bottom: 20px; }
+  .eyebrow::before { content: ""; width: 26px; height: 1px; background: var(--accent); }
+  .vtag { font-family: var(--mono); font-size: 11px; letter-spacing: .1em; color: var(--faint); border: 1px solid var(--line-strong); padding: 2px 8px; border-radius: 999px; margin-left: auto; }
+  h1 { font-family: var(--serif); font-weight: 600; font-size: clamp(32px, 5.2vw, 52px); line-height: 1.05; letter-spacing: -.01em; margin: 0 0 18px; text-wrap: balance; }
+  h1 em { font-style: italic; color: var(--accent); }
+  .lede { font-size: clamp(17px,2.2vw,20px); color: var(--muted); max-width: 66ch; margin: 0; }
+  .lede b { color: var(--ink); font-weight: 600; }
+
+  /* stage */
+  .stage { margin: 30px 0 8px; background: var(--card); border: 1px solid var(--line); border-radius: 16px; box-shadow: var(--shadow); padding: 20px 16px 8px; }
+  .stage svg { width: 100%; height: auto; display: block; }
+  .cap { text-align: center; font-family: var(--mono); font-size: 12px; color: var(--faint); letter-spacing: .03em; padding: 6px 12px 14px; }
+
+  /* read-the-loop chips */
+  .loopread { display: grid; grid-template-columns: repeat(4, 1fr); gap: 12px; margin: 22px 0 4px; }
+  .chip { background: var(--card); border: 1px solid var(--line); border-radius: 12px; padding: 14px 15px; box-shadow: var(--shadow); }
+  .chip .step { font-family: var(--mono); font-size: 11px; letter-spacing: .1em; text-transform: uppercase; color: var(--accent); margin-bottom: 6px; }
+  .chip .txt { font-size: 14px; color: var(--muted); }
+  .chip .txt b { color: var(--ink); font-weight: 600; }
+
+  section { padding: 46px 0 0; }
+  .kicker { font-family: var(--mono); font-size: 12px; letter-spacing: .13em; text-transform: uppercase; color: var(--faint); margin-bottom: 12px; }
+  h2 { font-family: var(--serif); font-weight: 600; font-size: clamp(24px,3.3vw,31px); line-height: 1.12; letter-spacing: -.01em; margin: 0 0 20px; text-wrap: balance; }
+
+  .elements { display: flex; flex-direction: column; gap: 12px; }
+  .el { display: grid; grid-template-columns: 150px 1fr; gap: 4px 22px; background: var(--card); border: 1px solid var(--line); border-radius: 12px; padding: 18px 20px; box-shadow: var(--shadow); }
+  .el .name { font-family: var(--serif); font-size: 18px; font-weight: 600; display: flex; align-items: center; gap: 9px; }
+  .el .name i { width: 11px; height: 11px; border-radius: 3px; flex: none; }
+  .el .role { font-family: var(--mono); font-size: 11px; letter-spacing: .06em; text-transform: uppercase; color: var(--faint); grid-column: 1; }
+  .el .desc { grid-row: 1 / span 2; grid-column: 2; color: var(--muted); font-size: 15.5px; align-self: center; }
+  .el .desc b { color: var(--ink); font-weight: 600; }
+
+  .engine { margin-top: 14px; background: var(--life-ghost); border: 1px solid color-mix(in srgb, var(--life) 30%, var(--line)); border-radius: 12px; padding: 22px 24px; }
+  .engine h3 { margin: 0 0 8px; font-family: var(--serif); font-size: 20px; font-weight: 600; color: var(--ink); }
+  .engine p { margin: 0; color: var(--muted); font-size: 15.5px; max-width: 76ch; }
+  .engine p + p { margin-top: 10px; }
+  .engine b { color: var(--ink); font-weight: 600; }
+
+  .contrast-wrap { overflow-x: auto; border: 1px solid var(--line); border-radius: 12px; box-shadow: var(--shadow); }
+  table { border-collapse: collapse; width: 100%; min-width: 620px; background: var(--card); font-size: 15px; }
+  thead th { text-align: left; font-family: var(--mono); font-size: 11px; letter-spacing: .09em; text-transform: uppercase; font-weight: 600; padding: 14px 20px; border-bottom: 1px solid var(--line-strong); background: var(--card-2); }
+  thead th.g { color: var(--faint); } thead th.o { color: var(--accent); }
+  tbody td { padding: 14px 20px; border-bottom: 1px solid var(--line); vertical-align: top; }
+  tbody tr:last-child td { border-bottom: none; }
+  td.g { color: var(--muted); } td.o { color: var(--ink); font-weight: 500; }
+  td.o::before { content: "→ "; color: var(--accent); font-weight: 700; }
+  tr.spine td { background: var(--accent-ghost); }
+  tr.spine td.o { color: var(--accent); }
+
+  footer { padding: 40px 0 60px; color: var(--faint); font-size: 13.5px; }
+  footer .wrap { display: flex; flex-wrap: wrap; gap: 6px 16px; }
+  footer b { color: var(--muted); }
+
+  @media (prefers-reduced-motion: no-preference) {
+    .flowdash { animation: flow 3.4s linear infinite; }
+    .pulse { animation: pulse 3.2s ease-in-out infinite; transform-origin: center; transform-box: fill-box; }
+    .readscan { animation: scan 4s ease-in-out infinite; }
+    @keyframes flow { to { stroke-dashoffset: -44; } }
+    @keyframes pulse { 0%,100% { opacity: .5; transform: scale(1); } 50% { opacity: .05; transform: scale(1.5); } }
+    @keyframes scan { 0%,100% { opacity: .25; } 50% { opacity: .8; } }
+  }
+  @media (max-width: 760px) {
+    .loopread { grid-template-columns: 1fr 1fr; }
+    .el { grid-template-columns: 1fr; }
+    .el .desc { grid-row: auto; grid-column: 1; }
+  }
+</style>
+</head>
+<body>
+
+<header>
+  <div class="wrap">
+    <div class="eyebrow">Memory as process <span class="vtag">v2 · reservoirs</span></div>
+    <h1>Memory as a <em>living loop</em></h1>
+    <p class="lede">Agent memory is not a store you write to and read back — and not a fixed medium either. It is a closed loop running over <b>many reservoirs at once</b>: the stream flows in, is gated by goals, compresses across the reservoirs, and is regrown on the way out by a trained readout. The self at the center is remade by every pass.</p>
+  </div>
+</header>
+
+<div class="wrap">
+  <div class="stage">
+    <svg viewBox="0 0 720 660" role="img" aria-label="A circular loop diagram of an AI memory system. A stream enters at the top, passes clockwise through a working-self gate on the right, consolidates into a bundle of heterogeneous reservoirs at the bottom (graph, vector blob, dynamics trace) read by one readout, is reconstructed through a bowtie on the left, and drives action back to the top. A narrative self sits at the center, connected bidirectionally to the loop.">
+      <defs>
+        <radialGradient id="core" cx="50%" cy="45%" r="60%">
+          <stop offset="0" stop-color="var(--life-2)"/>
+          <stop offset="1" stop-color="var(--life)"/>
+        </radialGradient>
+      </defs>
+
+      <!-- the loop ring -->
+      <circle cx="360" cy="320" r="200" fill="none" stroke="var(--ring)" stroke-width="2.5"/>
+      <circle class="flowdash" cx="360" cy="320" r="200" fill="none" stroke="var(--accent)" stroke-width="2.5" stroke-linecap="round" stroke-dasharray="4 40" opacity="0.9"/>
+
+      <!-- clockwise flow arrowheads on cardinals -->
+      <polygon points="360,114 372,120 360,126" fill="var(--accent)"/>
+      <polygon points="554,320 566,320 560,332" fill="var(--accent)"/>
+      <polygon points="360,514 348,520 360,526" fill="var(--accent)"/>
+      <polygon points="154,320 166,320 160,308" fill="var(--accent)"/>
+
+      <!-- verb labels inside the flow band -->
+      <text x="466" y="216" font-family="var(--mono)" font-size="12.5" letter-spacing="1" fill="var(--muted)" text-anchor="middle">ENCODE</text>
+      <text x="466" y="430" font-family="var(--mono)" font-size="12.5" letter-spacing="1" fill="var(--muted)" text-anchor="middle">CONSOLIDATE</text>
+      <text x="254" y="430" font-family="var(--mono)" font-size="12.5" letter-spacing="1" fill="var(--muted)" text-anchor="middle">RECONSTRUCT</text>
+      <text x="254" y="216" font-family="var(--mono)" font-size="12.5" letter-spacing="1" fill="var(--muted)" text-anchor="middle">ACT</text>
+
+      <!-- TOP: the stream -->
+      <g>
+        <line x1="342" y1="70" x2="342" y2="104" stroke="var(--faint)" stroke-width="2" stroke-dasharray="3 5"/>
+        <line x1="360" y1="60" x2="360" y2="108" stroke="var(--faint)" stroke-width="2" stroke-dasharray="3 5"/>
+        <line x1="378" y1="70" x2="378" y2="104" stroke="var(--faint)" stroke-width="2" stroke-dasharray="3 5"/>
+        <text x="360" y="44" font-family="var(--serif)" font-size="17" font-weight="600" fill="var(--ink)" text-anchor="middle">THE STREAM</text>
+      </g>
+
+      <!-- RIGHT: working-self gate -->
+      <g>
+        <rect x="544" y="304" width="32" height="32" rx="5" transform="rotate(45 560 320)" fill="var(--card)" stroke="var(--life)" stroke-width="2.5"/>
+        <line x1="560" y1="309" x2="560" y2="331" stroke="var(--life)" stroke-width="2.5"/>
+        <text x="590" y="313" font-family="var(--serif)" font-size="16.5" font-weight="600" fill="var(--ink)" text-anchor="start">WORKING SELF</text>
+        <text x="590" y="331" font-family="var(--sans)" font-size="12.5" fill="var(--muted)" text-anchor="start">goal + salience gate</text>
+      </g>
+
+      <!-- LEFT: reconstruct bowtie (the readout) -->
+      <g>
+        <path d="M136,306 L160,320 L136,334 Z" fill="var(--accent)"/>
+        <path d="M184,306 L160,320 L184,334 Z" fill="var(--accent)" opacity="0.55"/>
+        <text x="130" y="313" font-family="var(--serif)" font-size="16.5" font-weight="600" fill="var(--ink)" text-anchor="end">RECONSTRUCT</text>
+        <text x="130" y="331" font-family="var(--sans)" font-size="12.5" fill="var(--muted)" text-anchor="end">run the readout</text>
+      </g>
+
+      <!-- BOTTOM: reservoirs — interpretation, not storage -->
+      <!-- reservoir A: relational graph -->
+      <g stroke="var(--accent)" stroke-width="1.4" opacity="0.9">
+        <line x1="314" y1="521" x2="330" y2="511"/>
+        <line x1="330" y1="511" x2="324" y2="529"/>
+        <line x1="314" y1="521" x2="324" y2="529"/>
+      </g>
+      <g fill="var(--accent-2)">
+        <circle cx="314" cy="521" r="3.4"/>
+        <circle cx="330" cy="511" r="3.4"/>
+        <circle cx="324" cy="529" r="3.4"/>
+      </g>
+      <!-- reservoir B: vector blob -->
+      <g fill="var(--accent-2)" opacity="0.85">
+        <circle cx="356" cy="513" r="3"/>
+        <circle cx="364" cy="509" r="3"/>
+        <circle cx="360" cy="521" r="3"/>
+        <circle cx="370" cy="517" r="3"/>
+        <circle cx="354" cy="523" r="3"/>
+      </g>
+      <!-- reservoir C: dynamics trace (orange = also part of the system/body) -->
+      <path d="M386,518 q5,-8 10,0 t10,0" fill="none" stroke="var(--life)" stroke-width="1.6" opacity="0.85"/>
+      <path d="M386,527 q5,-6 10,0 t10,0" fill="none" stroke="var(--life)" stroke-width="1.3" opacity="0.5"/>
+      <!-- readout bracket: one interpreter reads them all -->
+      <path class="readscan" d="M308,540 L308,545 L412,545 L412,540" fill="none" stroke="var(--accent)" stroke-width="1.3"/>
+      <text x="360" y="500" font-family="var(--mono)" font-size="10.5" letter-spacing="1" fill="var(--faint)" text-anchor="middle">graph · vectors · trace · state</text>
+      <text x="360" y="576" font-family="var(--serif)" font-size="16.5" font-weight="600" fill="var(--ink)" text-anchor="middle">RESERVOIRS</text>
+      <text x="360" y="594" font-family="var(--sans)" font-size="12.5" fill="var(--muted)" text-anchor="middle">interpretation, not storage — one readout reads many reservoirs</text>
+
+      <!-- co-emergence: bidirectional spokes on vertical axis -->
+      <g stroke="var(--life)" stroke-width="1.6" stroke-dasharray="2 4" opacity="0.85">
+        <line x1="360" y1="270" x2="360" y2="176"/>
+        <line x1="360" y1="370" x2="360" y2="466"/>
+      </g>
+      <polygon points="360,168 356,178 364,178" fill="var(--life)"/>
+      <polygon points="360,474 356,464 364,464" fill="var(--life)"/>
+      <polygon points="356,270 364,270 360,262" fill="var(--life)"/>
+      <polygon points="356,370 364,370 360,378" fill="var(--life)"/>
+
+      <!-- CENTER: narrative self -->
+      <circle class="pulse" cx="360" cy="320" r="52" fill="none" stroke="var(--life)" stroke-width="2"/>
+      <circle cx="360" cy="320" r="50" fill="url(#core)"/>
+      <text x="360" y="315" font-family="var(--mono)" font-size="11.5" letter-spacing="1.5" fill="#fff" text-anchor="middle" font-weight="600">NARRATIVE</text>
+      <text x="360" y="333" font-family="var(--mono)" font-size="11.5" letter-spacing="1.5" fill="#fff" text-anchor="middle" font-weight="600">SELF</text>
+    </svg>
+    <div class="cap">one continuous cycle · the self sits at the center and is remade by every pass · memory is process, not place</div>
+  </div>
+</div>
+
+<div class="wrap">
+  <div class="loopread">
+    <div class="chip"><div class="step">1 · encode</div><div class="txt">The stream is <b>gated by goals and salience</b> before anything is kept. Nothing settles blind.</div></div>
+    <div class="chip"><div class="step">2 · consolidate</div><div class="txt">A background process <b>trains the readout</b>, not a store. Episodes compress into <b>many reservoirs</b>, each rewritable and able to forget.</div></div>
+    <div class="chip"><div class="step">3 · reconstruct</div><div class="txt">Retrieval <b>runs the readout</b> across the reservoirs — a seed <b>regrown</b> in context, never fetched.</div></div>
+    <div class="chip"><div class="step">4 · act &amp; return</div><div class="txt">Action changes the world, the world feeds the stream, and the <b>self re-gates the next pass</b>.</div></div>
+  </div>
+</div>
+
+<section>
+  <div class="wrap">
+    <div class="kicker">The elements</div>
+    <h2>Four elements and one transform, arranged as a loop</h2>
+    <div class="elements">
+      <div class="el">
+        <div class="name"><i style="background:var(--faint)"></i>The Stream</div>
+        <div class="role">world in</div>
+        <div class="desc">Raw prompts, tool outputs, and events arriving in real time. <b>Transient and unstructured</b>, most of it is meant to pass straight through without being kept.</div>
+      </div>
+      <div class="el">
+        <div class="name"><i style="background:var(--life)"></i>Working-Self Gate</div>
+        <div class="role">goal + salience</div>
+        <div class="desc">A filter every item crosses in <b>both directions</b>. What gets encoded, and what is allowed to surface, is decided by the agent's current goals and the emotional weight of the experience, never by raw similarity alone.</div>
+      </div>
+      <div class="el">
+        <div class="name"><i style="background:var(--accent)"></i>Reservoirs</div>
+        <div class="role">process, not place</div>
+        <div class="desc">Heterogeneous, overlapping reservoirs — a relational graph, vector embeddings, the working trace, tool memory, even the context window. <b>None is privileged.</b> Memory persists because it is <b>reinterpreted</b>, not because it sits anywhere. After Levin: the machinery is for interpretation, not storage.</div>
+      </div>
+      <div class="el">
+        <div class="name"><i style="background:var(--accent-2)"></i>Reconstruct</div>
+        <div class="role">the readout</div>
+        <div class="desc">The transform on the retrieval arc. A compressed engram is <b>regrown for the present moment</b> by the trained readout running across the reservoirs — not returned as a raw record. Retrieval is generation, not lookup.</div>
+      </div>
+      <div class="el">
+        <div class="name"><i style="background:var(--life-2)"></i>Narrative Self</div>
+        <div class="role">the core</div>
+        <div class="desc">Everything circulates around an <b>evolving self-model</b>: not "what I know about the user" but "who I am in this relationship." A user profile is a record the agent holds. This is the agent, and it updates from every act.</div>
+      </div>
+    </div>
+
+    <div class="engine">
+      <h3>The engine: a closed cycle over reservoirs</h3>
+      <p>A background consolidation process runs continuously, pulling the stream down, stripping token noise, and <b>training the readout</b> across the reservoirs. This is the part that resembles a conventional memory pipeline, and the model keeps it — but there is no single store being written.</p>
+      <p>In reservoir-computing terms (Levin's frame), the whole system is the reservoir and only the <b>readout is trained</b>. Consolidation trains it; reconstruction runs it. What makes it memory rather than a store is that the loop <b>closes</b>: reconstruction feeds action, action changes the world, the world feeds the stream, and the self re-gates the next pass. The self both shapes memory and is shaped by it — that bidirectional coupling, drawn as the orange spokes at the center, is the load-bearing claim of the whole model.</p>
+    </div>
+  </div>
+</section>
+
+<section>
+  <div class="wrap">
+    <div class="kicker">Design commitments</div>
+    <h2>Six properties that make it memory, not a store</h2>
+    <div class="contrast-wrap">
+      <table>
+        <thead>
+          <tr><th class="o">Commitment</th><th class="g">What it means in the model</th></tr>
+        </thead>
+        <tbody>
+          <tr class="spine"><td class="o">Many reservoirs, one readout</td><td class="g">Memory is <b>interpretation, not storage</b> (Levin). It runs across a bundle of heterogeneous, overlapping reservoirs — graph, vectors, trace, tool state — interpreted by one trained readout. This is the spine the other commitments hang on.</td></tr>
+          <tr><td class="o">Closed, not one-way</td><td class="g">Encoding and retrieval are two arcs of a single circuit; the agent's output feeds back into its next input.</td></tr>
+          <tr><td class="o">Revisable, not fixed</td><td class="g">Each reservoir can be rewritten and can forget. Nothing is permanent, so stale knowledge does not accumulate.</td></tr>
+          <tr><td class="o">Reconstructed, not fetched</td><td class="g">Retrieval runs the readout across the reservoirs, regrowing a compressed engram in the present context rather than returning a stored record.</td></tr>
+          <tr><td class="o">Gated, not indiscriminate</td><td class="g">Current goals and emotional salience decide what is encoded and what surfaces, in both directions.</td></tr>
+          <tr><td class="o">Self-centered, not user-centered</td><td class="g">The core models who the agent is in the relationship, and that self evolves from experience.</td></tr>
+        </tbody>
+      </table>
+    </div>
+  </div>
+</section>
+
+<footer>
+  <div class="wrap">
+    <b>Companion to</b> the five-layer architecture · Conway, Damasio, Bruner, Klein &amp; Nichols via Youssef — and the move after Levin (interpretation, not storage; reservoir + readout).
+  </div>
+</footer>
+
+</body>
+</html>
